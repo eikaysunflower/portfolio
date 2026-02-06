@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EikaySunflower - 介護福祉士講座</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel (JSX変換用) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- フォント -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans JP', sans-serif; }
+        .animate-fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- アイコンコンポーネント (Lucideの代わりにSVGを直接定義) ---
+        // 修正: 複数のパスを持つアイコンはFragment (<>...</>) で囲む必要があります
+        const Icon = ({ name, className = "w-6 h-6" }) => {
+            const icons = {
+                Sun: <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41M12 7a5 5 0 100 10 5 5 0 000-10z" />,
+                Menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+                X: <path d="M18 6L6 18M6 6l12 12" />,
+                Globe: <><circle cx="12" cy="12" r="10" /><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z" /></>,
+                User: <><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" /></>,
+                LogIn: <path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3" />,
+                LogOut: <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />,
+                Calendar: <><rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></>,
+                BookOpen: <><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z" /><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z" /></>,
+                MessageCircle: <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z" />,
+                Phone: <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z" />,
+                CheckCircle: <><path d="M22 11.08V12a10 10 0 11-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></>,
+                PlayCircle: <><circle cx="12" cy="12" r="10" /><polygon points="10 8 16 12 10 16 10 8" /></>,
+                Shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
+                BarChart: <><line x1="12" y1="20" x2="12" y2="10" /><line x1="18" y1="20" x2="18" y2="4" /><line x1="6" y1="20" x2="6" y2="16" /></>,
+                Users: <><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 00-3-3.87" /><path d="M16 3.13a4 4 0 010 7.75" /></>,
+                Video: <><polygon points="23 7 16 12 23 17 23 7" /><rect x="1" y="5" width="15" height="14" rx="2" ry="2" /></>,
+                Settings: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z" /></>,
+                FileText: <><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></>
+            };
+            return (
+                <svg 
+                    xmlns="http://www.w3.org/2000/svg" 
+                    width="24" height="24" 
+                    viewBox="0 0 24 24" 
+                    fill="none" 
+                    stroke="currentColor" 
+                    strokeWidth="2" 
+                    strokeLinecap="round" 
+                    strokeLinejoin="round" 
+                    className={className}
+                >
+                    {icons[name] || <circle cx="12" cy="12" r="10" />}
+                </svg>
+            );
+        };
+
+        // --- データ定義 ---
+        const TRANSLATIONS = {
+            ja: {
+                nav_home: "ホーム", nav_courses: "講座・料金", nav_booking: "予約", nav_contact: "お問い合わせ",
+                nav_login: "ログイン", nav_mypage: "マイページ",
+                hero_title: "日本で頑張るあなたのための介護福祉士講座",
+                hero_subtitle: "ミャンマー語と日本語で学び、国家資格合格を目指しましょう。EikaySunflowerが全力でサポートします。",
+                cta_consult: "無料相談を予約", cta_apply: "講座に申し込む",
+                section_courses: "コース一覧", section_voice: "受講生の声", section_faq: "よくある質問",
+                label_messenger: "Messengerで相談", role_admin: "管理者", role_student: "受講生",
+                status_pending: "未対応", status_confirmed: "確定",
+                login_placeholder: "メールアドレス", pass_placeholder: "パスワード",
+                welcome: "ようこそ", logout: "ログアウト",
+            },
+            my: {
+                nav_home: "ပင်မစာမျက်နှာ", nav_courses: "သင်တန်းများ", nav_booking: "ရက်ချိန်းယူရန်",
+                nav_contact: "ဆက်သွယ်ရန်", nav_login: "အကောင့်ဝင်ရန်", nav_mypage: "ကျွန်ုပ်၏စာမျက်နှာ",
+                hero_title: "ဂျပန်နိုင်ငံရောက် မြန်မာများအတွက် ပြုစုစောင့်ရှောက်ရေးသင်တန်း",
+                hero_subtitle: "မြန်မာဘာသာနှင့် ဂျပန်ဘာသာဖြင့် လေ့လာပြီး နိုင်ငံတော်အသိအမှတ်ပြု လက်မှတ်ရယူကြပါစို့။",
+                cta_consult: "အခမဲ့ ဆွေးနွေးရန်", cta_apply: "သင်တန်းအပ်ရန်",
+                section_courses: "သင်တန်းများ", section_voice: "ကျောင်းသားများ၏ စကားသံ",
+                section_faq: "မေးလေ့ရှိသော မေးခွန်းများ", label_messenger: "Messenger ဖြင့်ပြောပါ",
+                role_admin: "Admin", role_student: "Student",
+                status_pending: "ဆိုင်းငံ့", status_confirmed: "အတည်ပြုပြီး",
+                login_placeholder: "အီးမေးလ်", pass_placeholder: "စကားဝှက်",
+                welcome: "မင်္ဂလာပါ", logout: "ထွက်ရန်",
+            }
+        };
+
+        const COURSES = [
+            { id: 1, title: "目指そう介護福祉士 Video Class", title_my: "Kaigo Fukushishi Video Class", price: "¥45,000", type: "Online (Video)", features: ["24時間視聴可能", "ミャンマー語字幕", "模擬試験付き"], color: "bg-orange-100 border-orange-300" },
+            { id: 2, title: "目指そう介護 Zoom Live Class", title_my: "Kaigo Fukushishi Zoom Class", price: "¥68,000", type: "Online (Zoom)", features: ["講師に直接質問", "仲間と学習", "アーカイブ配信あり"], color: "bg-yellow-100 border-yellow-300" },
+            { id: 3, title: "特定技能試験対策コース", title_my: "Tokutei Ginou Test Prep", price: "¥25,000", type: "Short Course", features: ["短期集中", "専門用語特化", "合格保証制度あり"], color: "bg-blue-50 border-blue-200" }
+        ];
+
+        const REVIEWS = [
+            { id: 1, name: "Aung San (N3)", msg: "先生の説明がとても分かりやすいです。働きながらでも合格できました！", course: "Video Class" },
+            { id: 2, name: "Thida (N2)", msg: "Zoomクラスで仲間ができたのでモチベーションが続きました。", course: "Zoom Class" },
+        ];
+
+        // --- メインコンポーネント ---
+        const App = () => {
+            const [lang, setLang] = useState('ja');
+            const [page, setPage] = useState('home');
+            const [user, setUser] = useState(null);
+            const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+            const t = (key) => TRANSLATIONS[lang][key] || key;
+
+            const handleLogin = (role) => {
+                if (role === 'admin') {
+                    setUser({ role: 'admin', name: 'Admin Staff', id: 'ADM-001' });
+                    setPage('admin');
+                } else {
+                    setUser({ role: 'student', name: 'Su Su', id: 'ZC-2026-000123', progress: 45 });
+                    setPage('dashboard');
+                }
+            };
+
+            const handleLogout = () => { setUser(null); setPage('home'); };
+            const navigate = (target) => { setPage(target); setIsMenuOpen(false); window.scrollTo(0, 0); };
+
+            // ナビゲーションバー
+            const Navbar = () => (
+                <nav className="sticky top-0 z-50 bg-white shadow-sm border-b border-yellow-100">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="flex justify-between h-16">
+                            <div className="flex items-center cursor-pointer" onClick={() => navigate('home')}>
+                                <Icon name="Sun" className="h-8 w-8 text-yellow-500 mr-2" />
+                                <span className="font-bold text-xl text-gray-800 tracking-tight">Eikay<span className="text-yellow-600">Sunflower</span></span>
+                            </div>
+                            {/* Desktop Nav */}
+                            <div className="hidden md:flex items-center space-x-6">
+                                <button onClick={() => navigate('courses')} className="text-gray-600 hover:text-yellow-600 font-medium">{t('nav_courses')}</button>
+                                <button onClick={() => navigate('booking')} className="text-gray-600 hover:text-yellow-600 font-medium">{t('nav_booking')}</button>
+                                <button onClick={() => navigate('contact')} className="text-gray-600 hover:text-yellow-600 font-medium">{t('nav_contact')}</button>
+                                {user ? (
+                                    <div className="flex items-center space-x-3">
+                                        <button onClick={() => navigate(user.role === 'admin' ? 'admin' : 'dashboard')} className="bg-yellow-100 text-yellow-800 px-3 py-1.5 rounded-full flex items-center text-sm font-medium">
+                                            <Icon name="User" className="w-4 h-4 mr-1" />{user.role === 'admin' ? t('role_admin') : t('nav_mypage')}
+                                        </button>
+                                        <button onClick={handleLogout} className="text-gray-400 hover:text-red-500"><Icon name="LogOut" className="w-5 h-5" /></button>
+                                    </div>
+                                ) : (
+                                    <button onClick={() => navigate('login')} className="bg-yellow-500 hover:bg-yellow-400 text-white px-5 py-2 rounded-full font-medium transition flex items-center shadow-md">
+                                        <Icon name="LogIn" className="w-4 h-4 mr-1" />{t('nav_login')}
+                                    </button>
+                                )}
+                                <button onClick={() => setLang(lang === 'ja' ? 'my' : 'ja')} className="flex items-center text-gray-500 hover:text-blue-600 border px-2 py-1 rounded">
+                                    <Icon name="Globe" className="w-4 h-4 mr-1" />{lang === 'ja' ? '日本語' : 'မြန်မာ'}
+                                </button>
+                            </div>
+                            {/* Mobile menu button */}
+                            <div className="flex items-center md:hidden">
+                                <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="text-gray-600 p-2">
+                                    <Icon name={isMenuOpen ? "X" : "Menu"} className="h-6 w-6" />
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {/* Mobile Nav */}
+                    {isMenuOpen && (
+                        <div className="md:hidden bg-white border-t border-gray-100 pb-4">
+                            <div className="px-2 pt-2 space-y-1">
+                                <button onClick={() => navigate('courses')} className="block w-full text-left px-3 py-3 text-gray-700 hover:bg-yellow-50 rounded-md">{t('nav_courses')}</button>
+                                <button onClick={() => navigate('booking')} className="block w-full text-left px-3 py-3 text-gray-700 hover:bg-yellow-50 rounded-md">{t('nav_booking')}</button>
+                                <button onClick={() => navigate('contact')} className="block w-full text-left px-3 py-3 text-gray-700 hover:bg-yellow-50 rounded-md">{t('nav_contact')}</button>
+                                <div className="border-t my-2"></div>
+                                <button onClick={() => setLang(lang === 'ja' ? 'my' : 'ja')} className="block w-full text-left px-3 py-3 text-blue-600">Language: {lang === 'ja' ? '日本語' : 'မြန်မာ'}</button>
+                                {!user ? (
+                                    <button onClick={() => navigate('login')} className="block w-full text-left px-3 py-3 text-yellow-600 font-bold">{t('nav_login')}</button>
+                                ) : (
+                                    <button onClick={handleLogout} className="block w-full text-left px-3 py-3 text-red-500">{t('logout')}</button>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </nav>
+            );
+
+            // フッター
+            const Footer = () => (
+                <footer className="bg-gray-800 text-white pt-10 pb-6">
+                    <div className="max-w-7xl mx-auto px-4 grid md:grid-cols-4 gap-8">
+                        <div>
+                            <h3 className="text-lg font-bold text-yellow-400 mb-4 flex items-center"><Icon name="Sun" className="w-5 h-5 mr-2" /> EikaySunflower</h3>
+                            <p className="text-gray-400 text-sm">ミャンマーの皆様の日本でのキャリアアップを支援する介護教育プラットフォーム。</p>
+                        </div>
+                        <div>
+                            <h4 className="font-bold mb-4">Link</h4>
+                            <ul className="space-y-2 text-sm text-gray-400">
+                                <li onClick={() => navigate('home')} className="cursor-pointer hover:text-white">Home</li>
+                                <li onClick={() => navigate('courses')} className="cursor-pointer hover:text-white">Courses</li>
+                                <li onClick={() => navigate('booking')} className="cursor-pointer hover:text-white">Booking</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 className="font-bold mb-4">Legal</h4>
+                            <ul className="space-y-2 text-sm text-gray-400">
+                                <li>特定商取引法に基づく表記</li>
+                                <li>プライバシーポリシー</li>
+                                <li>利用規約</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 className="font-bold mb-4">Contact</h4>
+                            <div className="flex space-x-4">
+                                <button className="bg-blue-600 p-2 rounded-full hover:bg-blue-500 transition"><Icon name="MessageCircle" className="w-5 h-5" /></button>
+                                <button className="bg-green-600 p-2 rounded-full hover:bg-green-500 transition"><Icon name="Phone" className="w-5 h-5" /></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="text-center text-gray-600 text-xs mt-10 border-t border-gray-700 pt-4">&copy; 2026 EikaySunflower All Rights Reserved.</div>
+                </footer>
+            );
+
+            // ページコンテンツ
+            const Home = () => (
+                <div className="animate-fade-in">
+                    <div className="relative bg-gradient-to-br from-yellow-50 to-orange-100 py-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
+                        <div className="max-w-7xl mx-auto grid md:grid-cols-2 gap-12 items-center relative z-10">
+                            <div>
+                                <span className="inline-block bg-yellow-200 text-yellow-800 px-3 py-1 rounded-full text-sm font-semibold mb-4">{lang === 'ja' ? 'ミャンマー人向け介護講座' : 'Myanmar Care Worker Course'}</span>
+                                <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900 leading-tight mb-6">{t('hero_title')}</h1>
+                                <p className="text-lg text-gray-700 mb-8 leading-relaxed">{t('hero_subtitle')}</p>
+                                <div className="flex flex-col sm:flex-row gap-4">
+                                    <button onClick={() => navigate('booking')} className="bg-yellow-500 hover:bg-yellow-400 text-white px-8 py-3 rounded-lg font-bold text-lg shadow-lg hover:shadow-xl transition flex items-center justify-center">
+                                        <Icon name="Calendar" className="w-5 h-5 mr-2" />{t('cta_consult')}
+                                    </button>
+                                    <button onClick={() => navigate('courses')} className="bg-white border-2 border-yellow-500 text-yellow-600 hover:bg-yellow-50 px-8 py-3 rounded-lg font-bold text-lg transition flex items-center justify-center">
+                                        <Icon name="BookOpen" className="w-5 h-5 mr-2" />{t('cta_apply')}
+                                    </button>
+                                </div>
+                            </div>
+                            <div className="relative">
+                                <div className="absolute inset-0 bg-yellow-300 rounded-full blur-3xl opacity-20 transform translate-x-10 translate-y-10"></div>
+                                <div className="bg-white p-4 rounded-2xl shadow-xl transform rotate-2 hover:rotate-0 transition duration-500">
+                                    <div className="bg-gray-200 h-64 md:h-80 rounded-xl flex items-center justify-center overflow-hidden">
+                                        <div className="text-center">
+                                            <Icon name="Users" className="w-16 h-16 text-gray-400 mx-auto mb-2" />
+                                            <span className="text-gray-500 font-medium">笑顔で学習する受講生たち<br/>(Happy Students Image)</span>
+                                        </div>
+                                    </div>
+                                    <div className="mt-4 flex items-center justify-between">
+                                        <div className="flex -space-x-2">
+                                            {[1,2,3].map(i => <div key={i} className="w-8 h-8 rounded-full bg-gray-300 border-2 border-white"></div>)}
+                                        </div>
+                                        <div className="text-sm font-bold text-gray-600">150+ 合格実績</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <section className="py-16 bg-white">
+                        <div className="max-w-7xl mx-auto px-4">
+                            <h2 className="text-3xl font-bold text-center mb-12 text-gray-800">{t('section_voice')}</h2>
+                            <div className="grid md:grid-cols-2 gap-8">
+                                {REVIEWS.map(r => (
+                                    <div key={r.id} className="bg-gray-50 p-6 rounded-xl border border-gray-100 shadow-sm">
+                                        <div className="flex items-center mb-4">
+                                            <div className="w-10 h-10 bg-yellow-200 rounded-full flex items-center justify-center font-bold text-yellow-700">{r.name.charAt(0)}</div>
+                                            <div className="ml-3"><p className="font-bold text-gray-900">{r.name}</p><p className="text-xs text-gray-500">{r.course}</p></div>
+                                        </div>
+                                        <p className="text-gray-600 italic">"{r.msg}"</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+                    <div className="fixed bottom-6 right-6 z-40">
+                        <button className="bg-blue-600 hover:bg-blue-500 text-white p-4 rounded-full shadow-2xl flex items-center transition transform hover:scale-105">
+                            <Icon name="MessageCircle" className="w-6 h-6 mr-2" />
+                            <span className="font-bold hidden sm:block">{t('label_messenger')}</span>
+                        </button>
+                    </div>
+                </div>
+            );
+
+            const CoursesPage = () => (
+                <div className="py-12 px-4 max-w-7xl mx-auto">
+                    <h2 className="text-3xl font-bold text-center mb-4 text-gray-800">{t('section_courses')}</h2>
+                    <p className="text-center text-gray-600 mb-12 max-w-2xl mx-auto">あなたのライフスタイルに合わせた学習スタイルを選べます。分割払いも可能です。</p>
+                    <div className="grid md:grid-cols-3 gap-8">
+                        {COURSES.map(course => (
+                            <div key={course.id} className={`rounded-2xl overflow-hidden border-2 ${course.color} transition hover:shadow-lg bg-white flex flex-col`}>
+                                <div className="p-6 flex-grow">
+                                    <div className="inline-block px-3 py-1 bg-white rounded-full text-xs font-bold text-gray-500 border border-gray-200 mb-4">{course.type}</div>
+                                    <h3 className="text-xl font-bold text-gray-900 mb-2">{lang === 'ja' ? course.title : course.title_my}</h3>
+                                    <div className="text-3xl font-bold text-yellow-600 mb-6">{course.price} <span className="text-sm text-gray-500 font-normal">/ コース</span></div>
+                                    <ul className="space-y-3 mb-6">
+                                        {course.features.map((f, i) => <li key={i} className="flex items-start text-sm text-gray-600"><Icon name="CheckCircle" className="w-5 h-5 text-green-500 mr-2 flex-shrink-0" />{f}</li>)}
+                                    </ul>
+                                </div>
+                                <div className="p-6 bg-gray-50 border-t border-gray-100">
+                                    <button onClick={() => navigate('booking')} className="w-full bg-gray-900 hover:bg-gray-800 text-white py-3 rounded-lg font-bold transition">詳細を見る・予約</button>
+                                    <p className="text-center text-xs text-gray-500 mt-2">※分割払い相談可</p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                    <div className="mt-16 bg-gray-50 p-6 rounded-lg text-sm text-gray-600">
+                        <h4 className="font-bold mb-2 flex items-center"><Icon name="Shield" className="w-4 h-4 mr-2"/> キャンセル・返金について</h4>
+                        <p>受講開始日の8日前までのキャンセルは全額返金いたします。それ以降のキャンセルにつきましては、規定のキャンセル料が発生します。</p>
+                    </div>
+                </div>
+            );
+
+            const BookingPage = () => {
+                const [step, setStep] = useState(1);
+                return (
+                    <div className="py-12 px-4 max-w-3xl mx-auto">
+                        <div className="text-center mb-10"><h2 className="text-3xl font-bold text-gray-800 mb-2">Web予約</h2><p className="text-gray-600">無料相談・授業の予約はこちらから</p></div>
+                        <div className="bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100">
+                            <div className="bg-gray-50 px-6 py-4 flex items-center justify-between border-b border-gray-200">
+                                <div className={`flex items-center ${step >= 1 ? 'text-yellow-600' : 'text-gray-400'}`}><div className="w-6 h-6 rounded-full border-2 border-current flex items-center justify-center text-xs font-bold mr-2">1</div><span className="text-sm font-medium">日時選択</span></div>
+                                <div className="h-px bg-gray-300 w-12"></div>
+                                <div className={`flex items-center ${step >= 2 ? 'text-yellow-600' : 'text-gray-400'}`}><div className="w-6 h-6 rounded-full border-2 border-current flex items-center justify-center text-xs font-bold mr-2">2</div><span className="text-sm font-medium">情報入力</span></div>
+                                <div className="h-px bg-gray-300 w-12"></div>
+                                <div className={`flex items-center ${step >= 3 ? 'text-yellow-600' : 'text-gray-400'}`}><div className="w-6 h-6 rounded-full border-2 border-current flex items-center justify-center text-xs font-bold mr-2">3</div><span className="text-sm font-medium">完了</span></div>
+                            </div>
+                            <div className="p-8">
+                                {step === 1 && (
+                                    <div className="animate-fade-in">
+                                        <h3 className="font-bold text-lg mb-4">ご希望のメニュー</h3>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+                                            <button className="p-4 border-2 border-yellow-500 bg-yellow-50 rounded-lg text-left"><div className="font-bold text-yellow-800">無料説明会・相談</div><div className="text-xs text-gray-600 mt-1">30分 / オンライン</div></button>
+                                            <button className="p-4 border border-gray-200 hover:border-yellow-300 rounded-lg text-left"><div className="font-bold text-gray-800">個別授業予約</div><div className="text-xs text-gray-600 mt-1">会員限定 / 60分</div></button>
+                                        </div>
+                                        <h3 className="font-bold text-lg mb-4">カレンダー (2026年 3月)</h3>
+                                        <div className="grid grid-cols-7 gap-2 mb-6 text-center text-sm">
+                                            {['日','月','火','水','木','金','土'].map(d => <div key={d} className="text-gray-400 font-bold">{d}</div>)}
+                                            {Array.from({length: 31}, (_, i) => i + 1).map(d => (
+                                                <button key={d} disabled={d % 7 === 0 || d < 6} onClick={() => setStep(2)} className={`p-2 rounded hover:bg-yellow-100 transition ${d === 15 ? 'bg-yellow-500 text-white hover:bg-yellow-600' : ''} ${(d % 7 === 0 || d < 6) ? 'text-gray-300 cursor-not-allowed' : 'text-gray-700'}`}>{d}</button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                                {step === 2 && (
+                                    <div className="animate-fade-in space-y-4">
+                                        <h3 className="font-bold text-lg mb-6">お客様情報の入力</h3>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div><label className="block text-sm font-medium text-gray-700 mb-1">氏名 (ローマ字)</label><input type="text" className="w-full border-gray-300 rounded-md shadow-sm p-2 border" placeholder="Aung San" /></div>
+                                            <div><label className="block text-sm font-medium text-gray-700 mb-1">氏名 (ミャンマー語)</label><input type="text" className="w-full border-gray-300 rounded-md shadow-sm p-2 border" placeholder="(任意)" /></div>
+                                        </div>
+                                        <div><label className="block text-sm font-medium text-gray-700 mb-1">メールアドレス</label><input type="email" className="w-full border-gray-300 rounded-md shadow-sm p-2 border" placeholder="example@email.com" /></div>
+                                        <div className="pt-4 flex justify-between">
+                                            <button onClick={() => setStep(1)} className="text-gray-500 hover:text-gray-700">戻る</button>
+                                            <button onClick={() => setStep(3)} className="bg-yellow-500 text-white px-6 py-2 rounded shadow hover:bg-yellow-400">確認して予約</button>
+                                        </div>
+                                    </div>
+                                )}
+                                {step === 3 && (
+                                    <div className="text-center py-10 animate-fade-in">
+                                        <div className="w-16 h-16 bg-green-100 text-green-500 rounded-full flex items-center justify-center mx-auto mb-4"><Icon name="CheckCircle" className="w-8 h-8" /></div>
+                                        <h3 className="text-2xl font-bold text-gray-800 mb-2">予約完了しました</h3>
+                                        <p className="text-gray-600 mb-8">ご登録のメールアドレスに確認メールを送信しました。</p>
+                                        <button onClick={() => setPage('home')} className="text-yellow-600 hover:underline">ホームに戻る</button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            const LoginPage = () => (
+                <div className="min-h-[80vh] flex items-center justify-center bg-gray-50 px-4">
+                    <div className="bg-white p-8 rounded-2xl shadow-xl max-w-md w-full">
+                        <div className="text-center mb-8"><h2 className="text-2xl font-bold text-gray-800">ログイン</h2><p className="text-sm text-gray-500 mt-2">EikaySunflower 会員サイト</p></div>
+                        <div className="space-y-4">
+                            <input type="email" placeholder={t('login_placeholder')} className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 outline-none" />
+                            <input type="password" placeholder={t('pass_placeholder')} className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 outline-none" />
+                            <button onClick={() => handleLogin('student')} className="w-full bg-yellow-500 hover:bg-yellow-400 text-white py-3 rounded-lg font-bold transition shadow-md">ログイン (受講生Demo)</button>
+                            <button onClick={() => handleLogin('admin')} className="w-full bg-gray-800 hover:bg-gray-700 text-white py-3 rounded-lg font-bold transition shadow-md">管理者としてログイン (Demo)</button>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const Dashboard = () => (
+                <div className="min-h-screen bg-gray-50 pb-12">
+                    <div className="bg-yellow-500 pb-24 pt-12 px-4">
+                        <div className="max-w-7xl mx-auto flex items-center text-white">
+                            <div className="w-16 h-16 bg-white rounded-full text-yellow-500 flex items-center justify-center font-bold text-2xl mr-4 shadow-inner">{user.name.charAt(0)}</div>
+                            <div><h2 className="text-2xl font-bold">{t('welcome')}, {user.name} San!</h2><p className="opacity-90">ID: {user.id}</p></div>
+                        </div>
+                    </div>
+                    <div className="max-w-7xl mx-auto px-4 -mt-16 grid lg:grid-cols-3 gap-8">
+                        <div className="lg:col-span-2 space-y-8">
+                            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                                <h3 className="font-bold text-gray-800 mb-4 flex items-center"><Icon name="BarChart" className="w-5 h-5 mr-2 text-yellow-500" />学習進捗状況</h3>
+                                <div className="relative pt-1">
+                                    <div className="flex mb-2 items-center justify-between"><div><span className="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-yellow-600 bg-yellow-200">進行中</span></div><div className="text-right"><span className="text-xs font-semibold inline-block text-yellow-600">{user.progress}%</span></div></div>
+                                    <div className="overflow-hidden h-2 mb-4 text-xs flex rounded bg-yellow-200"><div style={{ width: `${user.progress}%` }} className="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-yellow-500"></div></div>
+                                </div>
+                            </div>
+                            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                                <h3 className="font-bold text-gray-800 mb-4 flex items-center"><Icon name="Video" className="w-5 h-5 mr-2 text-blue-500" />受講コンテンツ</h3>
+                                <div className="space-y-4">
+                                    {[1, 2, 3].map(i => (
+                                        <div key={i} className="flex items-center p-3 border border-gray-100 rounded-lg hover:bg-gray-50 transition cursor-pointer group">
+                                            <div className="w-12 h-12 bg-gray-200 rounded-lg flex items-center justify-center mr-4 group-hover:bg-blue-100"><Icon name="PlayCircle" className="w-6 h-6 text-gray-500 group-hover:text-blue-600" /></div>
+                                            <div className="flex-grow"><h4 className="font-bold text-gray-800 text-sm">第{i}回 介護の基本と制度</h4></div>
+                                            <button className="text-xs border border-gray-300 px-3 py-1 rounded text-gray-600 hover:bg-gray-100">視聴する</button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                        <div className="space-y-8">
+                            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                                <h3 className="font-bold text-gray-800 mb-4">次回の予約</h3>
+                                <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-100 mb-4"><div className="text-yellow-800 font-bold mb-1">2026年 3月 15日 (土)</div><div className="text-sm text-yellow-700">14:00 - 15:00</div></div>
+                                <button onClick={() => setPage('booking')} className="w-full border border-yellow-500 text-yellow-600 py-2 rounded-lg text-sm font-bold hover:bg-yellow-50">新規予約 / 変更</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const AdminPanel = () => (
+                <div className="flex min-h-screen bg-gray-100">
+                    <div className="w-64 bg-gray-900 text-white hidden md:block">
+                        <div className="p-6 font-bold text-xl flex items-center"><Icon name="Sun" className="text-yellow-400 mr-2" /> Admin</div>
+                        <nav className="mt-6 px-4 space-y-2">
+                            <div className="flex items-center p-3 bg-gray-800 rounded-lg text-yellow-400"><Icon name="BarChart" className="w-5 h-5 mr-3" /> ダッシュボード</div>
+                            <div className="flex items-center p-3 text-gray-400 hover:bg-gray-800 rounded-lg cursor-pointer"><Icon name="Users" className="w-5 h-5 mr-3" /> 受講生管理</div>
+                            <div className="flex items-center p-3 text-gray-400 hover:bg-gray-800 rounded-lg cursor-pointer mt-10" onClick={handleLogout}><Icon name="LogOut" className="w-5 h-5 mr-3" /> ログアウト</div>
+                        </nav>
+                    </div>
+                    <div className="flex-1 p-8 overflow-y-auto">
+                        <h1 className="text-2xl font-bold text-gray-800 mb-6">管理者ダッシュボード</h1>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                            <div className="bg-white p-6 rounded-xl shadow-sm"><div className="text-gray-500 text-sm mb-1">今月の売上</div><div className="text-2xl font-bold">¥1,250,000</div></div>
+                            <div className="bg-white p-6 rounded-xl shadow-sm"><div className="text-gray-500 text-sm mb-1">新規受講生</div><div className="text-2xl font-bold">18名</div></div>
+                            <div className="bg-white p-6 rounded-xl shadow-sm"><div className="text-gray-500 text-sm mb-1">未対応の予約</div><div className="text-2xl font-bold text-red-500">3件</div></div>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const ContactPage = () => (
+                <div className="max-w-2xl mx-auto py-12 px-4">
+                    <h2 className="text-3xl font-bold text-center mb-8 text-gray-800">{t('nav_contact')}</h2>
+                    <div className="bg-blue-50 border border-blue-200 p-6 rounded-xl mb-10 text-center">
+                        <h3 className="font-bold text-blue-800 mb-2">Messengerでのお問い合わせが便利です</h3>
+                        <button className="bg-blue-600 text-white px-6 py-3 rounded-full font-bold shadow-md hover:bg-blue-500 flex items-center justify-center mx-auto"><Icon name="MessageCircle" className="w-5 h-5 mr-2" /> Messengerで送る</button>
+                    </div>
+                    <div className="bg-white p-8 rounded-xl shadow-md border border-gray-100">
+                        <div className="space-y-4">
+                            <div><label className="block text-sm font-medium text-gray-700 mb-1">お名前</label><input className="w-full border border-gray-300 p-2 rounded-md" /></div>
+                            <div><label className="block text-sm font-medium text-gray-700 mb-1">メールアドレス</label><input className="w-full border border-gray-300 p-2 rounded-md" /></div>
+                            <div><label className="block text-sm font-medium text-gray-700 mb-1">お問い合わせ内容</label><textarea className="w-full border border-gray-300 p-2 rounded-md h-32"></textarea></div>
+                            <button className="w-full bg-gray-800 text-white py-3 rounded-md font-bold hover:bg-gray-700">送信する</button>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            // アプリケーションのマウント
+            return (
+                <div className="font-sans text-gray-900 bg-white min-h-screen flex flex-col">
+                    {page !== 'admin' && <Navbar />}
+                    <main className="flex-grow">
+                        {page === 'home' && <Home />}
+                        {page === 'courses' && <CoursesPage />}
+                        {page === 'booking' && <BookingPage />}
+                        {page === 'contact' && <ContactPage />}
+                        {page === 'login' && <LoginPage />}
+                        {page === 'dashboard' && <Dashboard />}
+                        {page === 'admin' && <AdminPanel />}
+                    </main>
+                    {page !== 'admin' && <Footer />}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
